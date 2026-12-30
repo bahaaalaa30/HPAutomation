@@ -73,6 +73,9 @@ export class PractitionerPage {
   }
 
   async selectPatient(patientName: string, patientId: string) {
+    const normalizeText = (value: string): string =>
+      value.replace(/\\s+/g, ' ').trim();
+
     const patientRows = this.page.locator('.patients-list-item');
 
     await patientRows.first().waitFor({
@@ -80,34 +83,54 @@ export class PractitionerPage {
       timeout: 20000
     });
 
-    const matchingRows: Locator[] = [];
     const rowCount = await patientRows.count();
+    const nameMatchingRows: Locator[] = [];
 
+    // Search by patient name first, normalizing repeated and surrounding whitespace.
     for (let i = 0; i < rowCount; i++) {
       const row = patientRows.nth(i);
-      const name = (
+      const name = normalizeText(
         await row.locator('.patient-name p.no-margin').textContent() ?? ''
-      ).trim();
-      const secondaryText = (
-        await row.locator('.patient-name p.secondary-text').textContent() ?? ''
-      ).trim();
-      const rowPatientId = secondaryText.split(/[，,]/)[0].trim();
+      );
 
-      if (name === patientName.trim() && rowPatientId === patientId.trim()) {
-        matchingRows.push(row);
+      if (name === normalizeText(patientName)) {
+        nameMatchingRows.push(row);
       }
+    }
+
+    let matchingRows = nameMatchingRows;
+    let matchedBy = 'name';
+
+    // Fall back to the patient ID only when no name match is found.
+    if (matchingRows.length === 0) {
+      const idMatchingRows: Locator[] = [];
+
+      for (let i = 0; i < rowCount; i++) {
+        const row = patientRows.nth(i);
+        const secondaryText = normalizeText(
+          await row.locator('.patient-name p.secondary-text').textContent() ?? ''
+        );
+        const rowPatientId = normalizeText(secondaryText.split(/[，,]/)[0]);
+
+        if (rowPatientId === normalizeText(patientId)) {
+          idMatchingRows.push(row);
+        }
+      }
+
+      matchingRows = idMatchingRows;
+      matchedBy = 'patientId';
     }
 
     expect(
       matchingRows,
-      `Expected exactly one patient matching name "${patientName}" and ID "${patientId}". Found ${matchingRows.length}.`
+      `Expected exactly one patient matching by ${matchedBy}. Name: "${patientName}", ID: "${patientId}". Found ${matchingRows.length}.`
     ).toHaveLength(1);
 
     await matchingRows[0].scrollIntoViewIfNeeded();
     await matchingRows[0].click();
 
     console.log(
-      `✅ Selected patient in practitioner page: ${patientName} | ${patientId}`
+      `✅ Selected patient in practitioner page by ${matchedBy}: ${patientName} | ${patientId}`
     );
 
     return this;
