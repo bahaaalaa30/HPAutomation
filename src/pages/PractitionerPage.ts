@@ -13,7 +13,7 @@ export class PractitionerPage {
 
   constructor(private readonly page: Page) {
     this.patientsCountLocator = page.locator(
-      'xpath=/html/body/app-root/app-crm/div/div/app-crm-leads/div[2]/div/div[1]/app-crm-quick-filters/div/div/div[2]/div[2]/div[3]/div'
+        'xpath=/html/body/app-root/app-crm/div/div/app-crm-leads/div[2]/div/div[1]/app-crm-quick-filters/div/div/div[2]/div[2]/div[3]/div'
     );
     this.clinicFacilityMenuLocator = page.locator('#facility-menu');
     this.clinicianRoleRadioLocator = page.locator('#role_clinic');
@@ -22,17 +22,17 @@ export class PractitionerPage {
       exact: true
     });
     this.clinicFacilityOptionLocator = page.locator(
-      '#facility-menu-actions > div > div > div > div > div:nth-child(3)'
+        '#facility-menu-actions > div > div > div > div > div:nth-child(3)'
     );
     this.practitionerFilterLocator = page.locator(
-      'body > app-root > app-crm > div > div > app-clinical-diary > div > div.diary-container > div.quick-filters > app-crm-quick-filters > div > div > div.quick-filter-list.ng-star-inserted > div:nth-child(2) > div.filter-name.has-count.no-icon'
+        'body > app-root > app-crm > div > div > app-clinical-diary > div > div.diary-container > div.quick-filters > app-crm-quick-filters > div > div > div.quick-filter-list.ng-star-inserted > div:nth-child(2) > div.filter-name.has-count.no-icon'
     );
     this.firstPatientLocator = page
-      .locator('div.col-patient div.patient-name > p.no-margin')
-      .first();
+        .locator('div.col-patient div.patient-name > p.no-margin')
+        .first();
     this.newDocumentButtonLocator = page.locator('div.new-actions.pointer');
     this.startConsultationButtonLocator = page.locator(
-      'div.start-consult-dialog button.primary-button'
+        'div.start-consult-dialog button.primary-button'
     );
   }
 
@@ -73,9 +73,6 @@ export class PractitionerPage {
   }
 
   async selectPatient(patientName: string, patientId: string) {
-    const normalizeText = (value: string): string =>
-      value.replace(/\s+/g, ' ').trim();
-
     const patientRows = this.page.locator('.patients-list-item');
 
     await patientRows.first().waitFor({
@@ -83,54 +80,34 @@ export class PractitionerPage {
       timeout: 20000
     });
 
+    const matchingRows: Locator[] = [];
     const rowCount = await patientRows.count();
-    const nameMatchingRows: Locator[] = [];
 
-    // Search by patient name first, normalizing repeated and surrounding whitespace.
     for (let i = 0; i < rowCount; i++) {
       const row = patientRows.nth(i);
-      const name = normalizeText(
-        await row.locator('.patient-name p.no-margin').textContent() ?? ''
-      );
-
-      if (name === normalizeText(patientName)) {
-        nameMatchingRows.push(row);
-      }
-    }
-
-    let matchingRows = nameMatchingRows;
-    let matchedBy = 'name';
-
-    // Fall back to the patient ID only when no name match is found.
-    if (matchingRows.length === 0) {
-      const idMatchingRows: Locator[] = [];
-
-      for (let i = 0; i < rowCount; i++) {
-        const row = patientRows.nth(i);
-        const secondaryText = normalizeText(
+      const name = (
+          await row.locator('.patient-name p.no-margin').textContent() ?? ''
+      ).trim();
+      const secondaryText = (
           await row.locator('.patient-name p.secondary-text').textContent() ?? ''
-        );
-        const rowPatientId = normalizeText(secondaryText.split(/[，,]/)[0]);
+      ).trim();
+      const rowPatientId = secondaryText.split(/[，,]/)[0].trim();
 
-        if (rowPatientId === normalizeText(patientId)) {
-          idMatchingRows.push(row);
-        }
+      if (name === patientName.trim() && rowPatientId === patientId.trim()) {
+        matchingRows.push(row);
       }
-
-      matchingRows = idMatchingRows;
-      matchedBy = 'patientId';
     }
 
     expect(
-      matchingRows,
-      `Expected exactly one patient matching by ${matchedBy}. Name: "${patientName}", ID: "${patientId}". Found ${matchingRows.length}.`
+        matchingRows,
+        `Expected exactly one patient matching name "${patientName}" and ID "${patientId}". Found ${matchingRows.length}.`
     ).toHaveLength(1);
 
     await matchingRows[0].scrollIntoViewIfNeeded();
     await matchingRows[0].click();
 
     console.log(
-      `✅ Selected patient in practitioner page by ${matchedBy}: ${patientName} | ${patientId}`
+        `✅ Selected patient in practitioner page: ${patientName} | ${patientId}`
     );
 
     return this;
@@ -269,8 +246,8 @@ export class PractitionerPage {
   private async searchAdditionalIcd11Diagnosis(searchText: string) {
     const diagnosisSearchInput = this.page.locator('#icd11search');
     const icd11DiagnosisCategory = this.page
-      .locator('div.directive-linked-title')
-      .filter({ hasText: 'ICD11 Diagnosis' });
+        .locator('div.directive-linked-title')
+        .filter({ hasText: 'ICD11 Diagnosis' });
 
     // The search panel may remain open after recording the previous diagnosis.
     if (!(await diagnosisSearchInput.isVisible().catch(() => false))) {
@@ -288,19 +265,19 @@ export class PractitionerPage {
     // for the additional diagnoses. Keep the remaining diagnosis details the same.
 
     const actualDiagnosisOption = this.page
-      .locator('.ui.checkbox')
-      .filter({ hasText: /^Actual$/ });
+        .locator('.ui.checkbox')
+        .filter({ hasText: /^Actual$/ });
     await expect(actualDiagnosisOption).toBeVisible({ timeout: 15000 });
     await actualDiagnosisOption.locator('input[type="radio"]').check();
 
     const certainDiagnosisOption = this.page
-      .locator('.ui.checkbox')
-      .filter({ hasText: /^Certain$/ });
+        .locator('.ui.checkbox')
+        .filter({ hasText: /^Certain$/ });
     await expect(certainDiagnosisOption).toBeVisible({ timeout: 15000 });
     await certainDiagnosisOption.locator('input[type="radio"]').check();
 
     const diagnosisDurationInput = this.page.locator(
-      'input.input-field[type="number"][min="1"][max="100"]'
+        'input.input-field[type="number"][min="1"][max="100"]'
     );
     await expect(diagnosisDurationInput).toBeVisible({ timeout: 15000 });
     await diagnosisDurationInput.fill('4');
@@ -317,9 +294,9 @@ export class PractitionerPage {
     await this.searchAdditionalIcd11Diagnosis('Acute ST elevation myocardial infarction');
 
     const diagnosisResult = this.page
-      .locator('div.content')
-      .filter({ hasText: 'Acute ST elevation myocardial infarction' })
-      .filter({ hasText: 'BA41.0' });
+        .locator('div.content')
+        .filter({ hasText: 'Acute ST elevation myocardial infarction' })
+        .filter({ hasText: 'BA41.0' });
 
     await expect(diagnosisResult).toHaveCount(1, { timeout: 30000 });
     await expect(diagnosisResult).toBeVisible();
@@ -347,13 +324,13 @@ export class PractitionerPage {
     await this.searchAdditionalIcd11Diagnosis('Gastroparesis');
 
     const diagnosisResult = this.page
-      .locator('div.concept-item')
-      .filter({
-        has: this.page
-          .locator('div.content')
-          .filter({ hasText: 'Gastroparesis' })
-          .filter({ hasText: 'DA41.00' })
-      });
+        .locator('div.concept-item')
+        .filter({
+          has: this.page
+              .locator('div.content')
+              .filter({ hasText: 'Gastroparesis' })
+              .filter({ hasText: 'DA41.00' })
+        });
 
     await expect(diagnosisResult).toHaveCount(1, { timeout: 30000 });
     await expect(diagnosisResult).toBeVisible();
@@ -380,8 +357,8 @@ export class PractitionerPage {
   async selectCBCLabOrder() {
     // Open the Lab Orders section without leaving the consultation screen.
     const labOrdersTabLocator = this.page
-      .locator('div.consultation-note-icon')
-      .filter({ has: this.page.locator('span.long-name', { hasText: /^Lab Orders$/ }) });
+        .locator('div.consultation-note-icon')
+        .filter({ has: this.page.locator('span.long-name', { hasText: /^Lab Orders$/ }) });
 
     await expect(labOrdersTabLocator).toBeVisible({ timeout: 15000 });
     await labOrdersTabLocator.click();
@@ -409,8 +386,8 @@ export class PractitionerPage {
 
     // Confirm the selected lab order using its accept icon.
     const cbcLabOrderAcceptButton = this.page
-      .locator('div.save-icn')
-      .locator('img[src="assets/new/accept.svg"]');
+        .locator('div.save-icn')
+        .locator('img[src="assets/new/accept.svg"]');
 
     await expect(cbcLabOrderAcceptButton).toBeVisible({ timeout: 15000 });
     await cbcLabOrderAcceptButton.click();
@@ -427,10 +404,10 @@ export class PractitionerPage {
     await labOrderSearchInput.press('Enter');
 
     const labOrderResult = this.page
-      .locator('div.concept-item')
-      .filter({
-        has: this.page.locator('div.content').filter({ hasText: searchText })
-      });
+        .locator('div.concept-item')
+        .filter({
+          has: this.page.locator('div.content').filter({ hasText: searchText })
+        });
 
     await expect(labOrderResult).toHaveCount(1, { timeout: 30000 });
     await expect(labOrderResult).toBeVisible();
@@ -439,8 +416,8 @@ export class PractitionerPage {
     console.log(`${searchText} lab order selected successfully`);
 
     const labOrderAcceptButton = this.page
-      .locator('div.save-icn')
-      .locator('img[src="assets/new/accept.svg"]');
+        .locator('div.save-icn')
+        .locator('img[src="assets/new/accept.svg"]');
 
     await expect(labOrderAcceptButton).toBeVisible({ timeout: 15000 });
     await labOrderAcceptButton.click();
@@ -462,8 +439,8 @@ export class PractitionerPage {
   async selectCTOfLarynxRadiologyOrder() {
     // Open Radiology Orders in the current consultation screen.
     const radiologyOrdersTabLocator = this.page
-      .locator('div.consultation-note-icon')
-      .filter({ has: this.page.locator('span.long-name', { hasText: /^Radiology Orders$/ }) });
+        .locator('div.consultation-note-icon')
+        .filter({ has: this.page.locator('span.long-name', { hasText: /^Radiology Orders$/ }) });
 
     await expect(radiologyOrdersTabLocator).toBeVisible({ timeout: 15000 });
     await radiologyOrdersTabLocator.click();
@@ -514,10 +491,10 @@ export class PractitionerPage {
     await radiologySearchInput.press('Enter');
 
     const radiologyOrderResult = this.page
-      .locator('div.concept-item')
-      .filter({
-        has: this.page.locator('div.content').getByText(searchText, { exact: true })
-      });
+        .locator('div.concept-item')
+        .filter({
+          has: this.page.locator('div.content').getByText(searchText, { exact: true })
+        });
 
     await expect(radiologyOrderResult).toHaveCount(1, { timeout: 30000 });
     await expect(radiologyOrderResult).toBeVisible();
@@ -533,8 +510,8 @@ export class PractitionerPage {
     await expect(facilityList).toBeVisible({ timeout: 15000 });
 
     const facilityOption = facilityList
-      .locator('div.order-facility-li')
-      .getByText(facilityName, { exact: true });
+        .locator('div.order-facility-li')
+        .getByText(facilityName, { exact: true });
 
     await expect(facilityOption).toHaveCount(1, { timeout: 15000 });
     await expect(facilityOption).toBeVisible();
@@ -563,12 +540,12 @@ export class PractitionerPage {
   async selectCLOPAM2mgPrescriptionOrder() {
     // Open Prescription Orders in the current consultation screen.
     const clopamPrescriptionOrdersTabLocator = this.page
-      .locator('div.consultation-note-icon')
-      .filter({
-        has: this.page.locator('span.long-name', {
-          hasText: /^Prescription Orders$/
-        })
-      });
+        .locator('div.consultation-note-icon')
+        .filter({
+          has: this.page.locator('span.long-name', {
+            hasText: /^Prescription Orders$/
+          })
+        });
 
     await expect(clopamPrescriptionOrdersTabLocator).toBeVisible({ timeout: 15000 });
     await clopamPrescriptionOrdersTabLocator.click();
@@ -580,10 +557,10 @@ export class PractitionerPage {
     await clopam2mgPrescriptionSearchInput.press('Enter');
 
     const clopam2mgPrescriptionResult = this.page
-      .locator('div.content.cursor-pointer')
-      .filter({
-        hasText: /^CLOPAM 2mg Box 30 Tablets \( CLONAZEPAM \)$/
-      });
+        .locator('div.content.cursor-pointer')
+        .filter({
+          hasText: /^CLOPAM 2mg Box 30 Tablets \( CLONAZEPAM \)$/
+        });
     await expect(clopam2mgPrescriptionResult).toHaveCount(1, { timeout: 30000 });
     await expect(clopam2mgPrescriptionResult).toBeVisible();
     await clopam2mgPrescriptionResult.click();
@@ -592,19 +569,19 @@ export class PractitionerPage {
 
     // Select route: BY MOUTH.
     const clopam2mgByMouthOption = this.page
-      .locator('.ui.checkbox')
-      .filter({ has: this.page.locator('label.check-opt', { hasText: /^BY MOUTH$/ }) });
+        .locator('.ui.checkbox')
+        .filter({ has: this.page.locator('label.check-opt', { hasText: /^BY MOUTH$/ }) });
     await expect(clopam2mgByMouthOption).toBeVisible({ timeout: 15000 });
     await clopam2mgByMouthOption.locator('input[type="radio"]').check();
 
     // Select frequency: BID - Two Times a Day After Meals.
     const clopam2mgBIDFrequencyOption = this.page
-      .locator('.ui.checkbox')
-      .filter({
-        has: this.page.locator('label.check-opt', {
-          hasText: /^BID- Two Times a Day After Meals$/
-        })
-      });
+        .locator('.ui.checkbox')
+        .filter({
+          has: this.page.locator('label.check-opt', {
+            hasText: /^BID- Two Times a Day After Meals$/
+          })
+        });
     await expect(clopam2mgBIDFrequencyOption).toBeVisible({ timeout: 15000 });
     await clopam2mgBIDFrequencyOption.locator('input[type="radio"]').check();
 
@@ -626,12 +603,12 @@ export class PractitionerPage {
       window.scrollTo(0, document.documentElement.scrollHeight);
 
       const scrollableElements = Array.from(
-        document.querySelectorAll<HTMLElement>('*')
+          document.querySelectorAll<HTMLElement>('*')
       ).filter((element) => {
         const styles = window.getComputedStyle(element);
         return (
-          element.scrollHeight > element.clientHeight &&
-          ['auto', 'scroll', 'overlay', 'hidden'].includes(styles.overflowY)
+            element.scrollHeight > element.clientHeight &&
+            ['auto', 'scroll', 'overlay', 'hidden'].includes(styles.overflowY)
         );
       });
 
@@ -642,8 +619,8 @@ export class PractitionerPage {
 
     // Match the duration label while tolerating whitespace around "1 W".
     const clopam2mgDurationOption = this.page
-      .locator('span.check')
-      .filter({ hasText: /^\s*1\s+W\s*$/ });
+        .locator('span.check')
+        .filter({ hasText: /^\s*1\s+W\s*$/ });
 
     // Wait for the duration option to be rendered after scrolling.
     await expect(clopam2mgDurationOption).toHaveCount(1, { timeout: 30000 });
@@ -655,12 +632,12 @@ export class PractitionerPage {
       window.scrollTo(0, 0);
 
       const scrollableElements = Array.from(
-        document.querySelectorAll<HTMLElement>('*')
+          document.querySelectorAll<HTMLElement>('*')
       ).filter((element) => {
         const styles = window.getComputedStyle(element);
         return (
-          element.scrollHeight > element.clientHeight &&
-          ['auto', 'scroll'].includes(styles.overflowY)
+            element.scrollHeight > element.clientHeight &&
+            ['auto', 'scroll'].includes(styles.overflowY)
         );
       });
 
@@ -671,8 +648,8 @@ export class PractitionerPage {
 
     // Save the CLOPAM prescription.
     const clopam2mgPrescriptionAcceptButton = this.page
-      .locator('img[src="assets/new/accept.svg"]:visible')
-      .last();
+        .locator('img[src="assets/new/accept.svg"]:visible')
+        .last();
     await expect(clopam2mgPrescriptionAcceptButton).toBeVisible({ timeout: 15000 });
     await clopam2mgPrescriptionAcceptButton.click();
 
@@ -687,12 +664,12 @@ export class PractitionerPage {
 
     if (!(await prescriptionSearchInput.isVisible().catch(() => false))) {
       const prescriptionOrdersTabLocator = this.page
-        .locator('div.consultation-note-icon')
-        .filter({
-          has: this.page.locator('span.long-name', {
-            hasText: /^Prescription Orders$/
-          })
-        });
+          .locator('div.consultation-note-icon')
+          .filter({
+            has: this.page.locator('span.long-name', {
+              hasText: /^Prescription Orders$/
+            })
+          });
 
       await expect(prescriptionOrdersTabLocator).toBeVisible({ timeout: 15000 });
       await prescriptionOrdersTabLocator.click();
@@ -703,8 +680,8 @@ export class PractitionerPage {
     await prescriptionSearchInput.press('Enter');
 
     const prescriptionResult = this.page
-      .locator('div.content.cursor-pointer')
-      .filter({ hasText: exactResultText });
+        .locator('div.content.cursor-pointer')
+        .filter({ hasText: exactResultText });
 
     await expect(prescriptionResult).toHaveCount(1, { timeout: 30000 });
     await expect(prescriptionResult).toBeVisible();
@@ -716,25 +693,25 @@ export class PractitionerPage {
 
   async selectParacetamol500mgPrescriptionOrder() {
     await this.selectAdditionalPrescriptionOrder(
-      'PARACETAMOL 500MG',
-      'PARACETAMOL 500MG TABLET ( PARACETAMOL )'
+        'PARACETAMOL 500MG',
+        'PARACETAMOL 500MG TABLET ( PARACETAMOL )'
     );
 
     // Select route: BY MOUTH.
     const paracetamol500mgByMouthOption = this.page
-      .locator('.ui.checkbox')
-      .filter({ has: this.page.locator('label.check-opt', { hasText: /^BY MOUTH$/ }) });
+        .locator('.ui.checkbox')
+        .filter({ has: this.page.locator('label.check-opt', { hasText: /^BY MOUTH$/ }) });
     await expect(paracetamol500mgByMouthOption).toBeVisible({ timeout: 15000 });
     await paracetamol500mgByMouthOption.locator('input[type="radio"]').check();
 
     // Select frequency: BID - Two Times a Day After Meals.
     const paracetamol500mgBIDFrequencyOption = this.page
-      .locator('.ui.checkbox')
-      .filter({
-        has: this.page.locator('label.check-opt', {
-          hasText: /^BID- Two Times a Day After Meals$/
-        })
-      });
+        .locator('.ui.checkbox')
+        .filter({
+          has: this.page.locator('label.check-opt', {
+            hasText: /^BID- Two Times a Day After Meals$/
+          })
+        });
     await expect(paracetamol500mgBIDFrequencyOption).toBeVisible({ timeout: 15000 });
     await paracetamol500mgBIDFrequencyOption.locator('input[type="radio"]').check();
 
@@ -757,12 +734,12 @@ export class PractitionerPage {
       window.scrollTo(0, document.documentElement.scrollHeight);
 
       const scrollableElements = Array.from(
-        document.querySelectorAll<HTMLElement>('*')
+          document.querySelectorAll<HTMLElement>('*')
       ).filter((element) => {
         const styles = window.getComputedStyle(element);
         return (
-          element.scrollHeight > element.clientHeight &&
-          ['auto', 'scroll', 'overlay', 'hidden'].includes(styles.overflowY)
+            element.scrollHeight > element.clientHeight &&
+            ['auto', 'scroll', 'overlay', 'hidden'].includes(styles.overflowY)
         );
       });
 
@@ -773,8 +750,8 @@ export class PractitionerPage {
 
     // Select Duration: 1 W, matching the first medication.
     const paracetamol500mgDurationOption = this.page
-      .locator('span.check')
-      .filter({ hasText: /^\s*1\s+W\s*$/ });
+        .locator('span.check')
+        .filter({ hasText: /^\s*1\s+W\s*$/ });
 
     await expect(paracetamol500mgDurationOption).toHaveCount(1, { timeout: 30000 });
     await expect(paracetamol500mgDurationOption).toBeVisible({ timeout: 15000 });
@@ -785,12 +762,12 @@ export class PractitionerPage {
       window.scrollTo(0, 0);
 
       const scrollableElements = Array.from(
-        document.querySelectorAll<HTMLElement>('*')
+          document.querySelectorAll<HTMLElement>('*')
       ).filter((element) => {
         const styles = window.getComputedStyle(element);
         return (
-          element.scrollHeight > element.clientHeight &&
-          ['auto', 'scroll'].includes(styles.overflowY)
+            element.scrollHeight > element.clientHeight &&
+            ['auto', 'scroll'].includes(styles.overflowY)
         );
       });
 
@@ -801,8 +778,8 @@ export class PractitionerPage {
 
     // Record the completed Paracetamol prescription.
     const paracetamol500mgPrescriptionAcceptButton = this.page
-      .locator('img[src="assets/new/accept.svg"]:visible')
-      .last();
+        .locator('img[src="assets/new/accept.svg"]:visible')
+        .last();
     await expect(paracetamol500mgPrescriptionAcceptButton).toBeVisible({ timeout: 15000 });
     await paracetamol500mgPrescriptionAcceptButton.click();
 
@@ -812,25 +789,25 @@ export class PractitionerPage {
 
   async selectCLOPRAM10mgPrescriptionOrder() {
     await this.selectAdditionalPrescriptionOrder(
-      'CLOPRAM 10 MG TABLETS',
-      'CLOPRAM 10 MG TABLETS ( METOCLOPRAMIDE )'
+        'CLOPRAM 10 MG TABLETS',
+        'CLOPRAM 10 MG TABLETS ( METOCLOPRAMIDE )'
     );
 
     // Select route: BY MOUTH.
     const clopram10mgByMouthOption = this.page
-      .locator('.ui.checkbox')
-      .filter({ has: this.page.locator('label.check-opt', { hasText: /^BY MOUTH$/ }) });
+        .locator('.ui.checkbox')
+        .filter({ has: this.page.locator('label.check-opt', { hasText: /^BY MOUTH$/ }) });
     await expect(clopram10mgByMouthOption).toBeVisible({ timeout: 15000 });
     await clopram10mgByMouthOption.locator('input[type="radio"]').check();
 
     // Select frequency: BID - Two Times a Day After Meals.
     const clopram10mgBIDFrequencyOption = this.page
-      .locator('.ui.checkbox')
-      .filter({
-        has: this.page.locator('label.check-opt', {
-          hasText: /^BID- Two Times a Day After Meals$/
-        })
-      });
+        .locator('.ui.checkbox')
+        .filter({
+          has: this.page.locator('label.check-opt', {
+            hasText: /^BID- Two Times a Day After Meals$/
+          })
+        });
     await expect(clopram10mgBIDFrequencyOption).toBeVisible({ timeout: 15000 });
     await clopram10mgBIDFrequencyOption.locator('input[type="radio"]').check();
 
@@ -852,12 +829,12 @@ export class PractitionerPage {
       window.scrollTo(0, document.documentElement.scrollHeight);
 
       const scrollableElements = Array.from(
-        document.querySelectorAll<HTMLElement>('*')
+          document.querySelectorAll<HTMLElement>('*')
       ).filter((element) => {
         const styles = window.getComputedStyle(element);
         return (
-          element.scrollHeight > element.clientHeight &&
-          ['auto', 'scroll', 'overlay', 'hidden'].includes(styles.overflowY)
+            element.scrollHeight > element.clientHeight &&
+            ['auto', 'scroll', 'overlay', 'hidden'].includes(styles.overflowY)
         );
       });
 
@@ -868,8 +845,8 @@ export class PractitionerPage {
 
     // Select Duration: 1 W, matching the previous medications.
     const clopram10mgDurationOption = this.page
-      .locator('span.check')
-      .filter({ hasText: /^\s*1\s+W\s*$/ });
+        .locator('span.check')
+        .filter({ hasText: /^\s*1\s+W\s*$/ });
 
     await expect(clopram10mgDurationOption).toHaveCount(1, { timeout: 30000 });
     await expect(clopram10mgDurationOption).toBeVisible({ timeout: 15000 });
@@ -880,12 +857,12 @@ export class PractitionerPage {
       window.scrollTo(0, 0);
 
       const scrollableElements = Array.from(
-        document.querySelectorAll<HTMLElement>('*')
+          document.querySelectorAll<HTMLElement>('*')
       ).filter((element) => {
         const styles = window.getComputedStyle(element);
         return (
-          element.scrollHeight > element.clientHeight &&
-          ['auto', 'scroll'].includes(styles.overflowY)
+            element.scrollHeight > element.clientHeight &&
+            ['auto', 'scroll'].includes(styles.overflowY)
         );
       });
 
@@ -896,8 +873,8 @@ export class PractitionerPage {
 
     // Record the completed CLOPRAM prescription.
     const clopram10mgPrescriptionAcceptButton = this.page
-      .locator('img[src="assets/new/accept.svg"]:visible')
-      .last();
+        .locator('img[src="assets/new/accept.svg"]:visible')
+        .last();
     await expect(clopram10mgPrescriptionAcceptButton).toBeVisible({ timeout: 15000 });
     await clopram10mgPrescriptionAcceptButton.click();
 
