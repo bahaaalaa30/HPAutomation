@@ -74,7 +74,7 @@ export class PractitionerPage {
 
   async selectPatient(patientName: string, patientId: string) {
     const normalizeText = (value: string): string =>
-      value.replace(/\\s+/g, ' ').trim();
+      value.replace(/\s+/g, ' ').trim();
 
     const patientRows = this.page.locator('.patients-list-item');
 
