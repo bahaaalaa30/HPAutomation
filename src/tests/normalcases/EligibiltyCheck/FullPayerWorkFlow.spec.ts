@@ -59,7 +59,7 @@ test('WorkFlow1', async ({ page, loginPage }) => {
   await practitioner.recordAcuteSTElevationMyocardialInfarctionDiagnosis();
 
   await practitioner.selectGastroparesisDiagnosis();
-  await practitioner.completeGastroparesisDetails();
+  await practitioner.completeGastroparesisDiagnosisDetails();
   await practitioner.recordGastroparesisDiagnosis();
 
   // Lab orders: CBC, Serum Albumin, and Serum Creatinine.
