@@ -1,2 +1,0 @@
-[LOGIN] username: P00250
-[LOGIN] password length: 6
